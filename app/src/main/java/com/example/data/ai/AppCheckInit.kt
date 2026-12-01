@@ -22,6 +22,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         }
 
         if (BuildConfig.DEBUG) {
+            val projectId = FirebaseApp.getInstance().options.projectId
             val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
             if (!debugToken.isNullOrEmpty()) {
                 val persistenceKey = FirebaseApp.getInstance().persistenceKey
@@ -37,10 +38,14 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                 Log.w(TAG, "No debug token found in Intent extra.")
             }
 
-            FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
-                DebugAppCheckProviderFactory.getInstance()
-            )
-            Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+            if (projectId == "gen-lang-client-0828135297" || !debugToken.isNullOrEmpty()) {
+                FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+                    DebugAppCheckProviderFactory.getInstance()
+                )
+                Log.d(TAG, "DebugAppCheckProviderFactory installed for projectId=$projectId.")
+            } else {
+                Log.i(TAG, "Skipping DebugAppCheckProviderFactory for external projectId=$projectId.")
+            }
         } else {
             val projectId = FirebaseApp.getInstance().options.projectId
             val resId = context.resources.getIdentifier(
