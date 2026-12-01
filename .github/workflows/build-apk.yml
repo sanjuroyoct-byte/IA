@@ -32,6 +32,7 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
           fi
+          rm -f app/src/google-services.json
           if [ ! -f app/google-services.json ]; then
             echo "ERROR: app/google-services.json is missing. Add its JSON contents as a GitHub Actions repository secret named GOOGLE_SERVICES_JSON."
             exit 1
@@ -68,6 +69,26 @@ jobs:
             else
               sed -i 's/implementation(libs.firebase.appcheck.recaptcha)/\/\/ omitted for external unenforced build/' app/build.gradle.kts
               sed -i 's/implementation(libs.firebase.appcheck.debug)/\/\/ omitted for external unenforced build/' app/build.gradle.kts
+              python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          snippet = """        <service
+                      android:name="com.google.firebase.components.ComponentDiscoveryService"
+                      tools:node="merge">
+                      <meta-data
+                          android:name="com.google.firebase.components:com.google.firebase.appcheck.FirebaseAppCheckRegistrar"
+                          android:value="com.google.firebase.components.ComponentRegistrar"
+                          tools:node="remove" />
+                      <meta-data
+                          android:name="com.google.firebase.components:com.google.firebase.appcheck.FirebaseAppCheckKtxRegistrar"
+                          android:value="com.google.firebase.components.ComponentRegistrar"
+                          tools:node="remove" />
+                  </service>
+              </application>"""
+          if "FirebaseAppCheckRegistrar" not in text:
+              manifest.write_text(text.replace("    </application>", snippet, 1))
+          PY
               cat <<'EOF' > app/src/main/java/com/example/data/ai/AppCheckInit.kt
           package com.example.data.ai
 
