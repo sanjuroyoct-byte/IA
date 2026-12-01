@@ -88,9 +88,20 @@ class FirebaseExamNotesRepository : ExamNotesRepository {
         )
     )
 
-    private val model by lazy {
+    private val primaryModel by lazy {
         Firebase.ai.generativeModel(
             modelName = "gemini-3.5-flash-lite",
+            generationConfig = generationConfig {
+                responseMimeType = "application/json"
+                responseSchema = noteSchema
+                maxOutputTokens = 1800
+            }
+        )
+    }
+
+    private val fallbackModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.8-flash",
             generationConfig = generationConfig {
                 responseMimeType = "application/json"
                 responseSchema = noteSchema
@@ -169,13 +180,22 @@ class FirebaseExamNotesRepository : ExamNotesRepository {
         prompt: String
     ): GeneratedExamNote {
         try {
-            val accumulated = StringBuilder()
-            withTimeout(60_000L) {
-                model.generateContentStream(prompt).collect { chunk ->
-                    chunk.text?.let { accumulated.append(it) }
+            val response = withTimeout(60_000L) {
+                try {
+                    primaryModel.generateContent(prompt)
+                } catch (primaryError: CancellationException) {
+                    throw primaryError
+                } catch (primaryError: Exception) {
+                    val primaryCause = formatCauseChain(primaryError)
+                    Log.w(
+                        TAG,
+                        "Primary model failed (${primaryError.javaClass.simpleName}: ${primaryError.message}$primaryCause), retrying with gemini-3.8-flash",
+                        primaryError
+                    )
+                    fallbackModel.generateContent(prompt)
                 }
             }
-            val jsonString = accumulated.toString().trim()
+            val jsonString = response.text?.trim().orEmpty()
             if (jsonString.isBlank()) {
                 throw IllegalStateException("Gemini returned an empty response.")
             }
@@ -197,12 +217,23 @@ class FirebaseExamNotesRepository : ExamNotesRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Gemini note generation failed: ${e.javaClass.simpleName}: ${e.message}", e)
-            throw IllegalStateException(
-                e.localizedMessage ?: "Failed to generate exam note (${e.javaClass.simpleName}).",
-                e
-            )
+            val causeChain = formatCauseChain(e)
+            Log.e(TAG, "Gemini note generation failed: ${e.javaClass.simpleName}: ${e.message}$causeChain", e)
+            val detailedMessage = if (e.cause != null && e.message == "Something unexpected happened.") {
+                "${e.message} (${e.cause?.javaClass?.simpleName}: ${e.cause?.localizedMessage ?: e.cause?.message ?: "unknown cause"})"
+            } else {
+                e.localizedMessage ?: "Failed to generate exam note (${e.javaClass.simpleName})."
+            }
+            throw IllegalStateException(detailedMessage, e)
         }
+    }
+
+    private fun formatCauseChain(error: Throwable): String {
+        val causes = generateSequence(error.cause) { it.cause }
+            .take(5)
+            .map { "${it.javaClass.simpleName}: ${it.message}" }
+            .toList()
+        return if (causes.isEmpty()) "" else " | causes=[${causes.joinToString(" -> ")}]"
     }
 
     private fun parseNoteJson(
