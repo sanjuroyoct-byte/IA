@@ -14,6 +14,7 @@ import com.example.domain.model.Subject
 import com.example.domain.model.VisualDiagramSpec
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.generationConfig
 import kotlinx.coroutines.CancellationException
@@ -89,7 +90,7 @@ class FirebaseExamNotesRepository : ExamNotesRepository {
     )
 
     private val model by lazy {
-        Firebase.ai.generativeModel(
+        Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
             modelName = "gemini-3.5-flash-lite",
             generationConfig = generationConfig {
                 responseMimeType = "application/json"

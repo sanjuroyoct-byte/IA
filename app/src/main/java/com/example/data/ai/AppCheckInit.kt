@@ -42,12 +42,13 @@ fun configureAppCheck(context: Context, intent: Intent?) {
             )
             Log.d(TAG, "DebugAppCheckProviderFactory installed.")
         } else {
+            val projectId = FirebaseApp.getInstance().options.projectId
             val resId = context.resources.getIdentifier(
                 RECAPTCHA_SITE_KEY_RES,
                 "string",
                 context.packageName
             )
-            if (resId != 0) {
+            if (projectId == "gen-lang-client-0828135297" && resId != 0) {
                 val siteKey = context.getString(resId)
                 if (siteKey.isNotBlank()) {
                     FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
@@ -58,7 +59,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     Log.e(TAG, "recaptcha_site_key resource string is blank.")
                 }
             } else {
-                Log.e(TAG, "recaptcha_site_key string resource not found in package.")
+                Log.i(TAG, "Skipping AI Studio reCAPTCHA App Check for projectId=$projectId.")
             }
         }
     } catch (e: Exception) {
