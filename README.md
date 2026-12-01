@@ -4,6 +4,6 @@ Public study planner, Times Medico exam answer notes, colorful labeled diagrams,
 
 ## Download Android APK
 
-1. Open the **Releases** section on the right side (or tap **Releases** in GitHub mobile/web).
-2. Under the **Latest** release, download **`MedPrep-IA-debug.apk`**.
+1. Open the **Releases** section (or `/releases/latest`).
+2. Under **Assets**, download **`MedPrep-IA.apk`**.
 3. Open the downloaded `.apk` on your Android phone and allow installation when prompted.

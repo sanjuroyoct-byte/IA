@@ -19,10 +19,22 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
+
+      - name: Configure google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+          if [ ! -f app/google-services.json ]; then
+            echo "ERROR: app/google-services.json is missing. Add its JSON contents as a GitHub Actions repository secret named GOOGLE_SERVICES_JSON."
+            exit 1
+          fi
 
       - name: Accept Android SDK Licenses
         run: |
@@ -31,21 +43,18 @@ jobs:
           printf "\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$SDK_DIR/licenses/android-sdk-license"
           printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n504667f4c0de7af1a06de9f4b1727b84351f2910\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
 
-      - name: Prepare Debug Keystore
+      - name: Prepare Release Keystore
         run: |
-          if [ -f debug.keystore.base64 ]; then
-            base64 -d debug.keystore.base64 > debug.keystore
-          fi
-          if [ ! -f debug.keystore ]; then
+          if [ ! -f my-upload-key.jks ]; then
             keytool -genkeypair -noprompt \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
+              -keystore my-upload-key.jks \
+              -storepass androidrelease \
+              -alias upload \
+              -keypass androidrelease \
               -keyalg RSA \
               -keysize 2048 \
               -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+              -dname "CN=MedPrep IA,O=MedPrep,C=IN"
           fi
 
       - name: Set up Gradle 9.3.1
@@ -53,23 +62,27 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Build Release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+          STORE_PASSWORD: androidrelease
+          KEY_PASSWORD: androidrelease
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
 
       - name: Prepare APK file
         run: |
-          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -z "$APK_PATH" ]; then
-            echo "APK not found!"
+            echo "Release APK not found!"
             exit 1
           fi
-          cp "$APK_PATH" MedPrep-IA-debug.apk
+          cp "$APK_PATH" MedPrep-IA.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MedPrep-IA-debug-apk
-          path: MedPrep-IA-debug.apk
+          name: MedPrep-IA-apk
+          path: MedPrep-IA.apk
 
       - name: Publish GitHub Release with APK
         uses: softprops/action-gh-release@v2
@@ -79,5 +92,5 @@ jobs:
           make_latest: true
           body: |
             Installable Android APK for **MedPrep IA** (1st Internal Assessment Study & Revision App).
-            Download `MedPrep-IA-debug.apk` below and open it on your Android device to install.
-          files: MedPrep-IA-debug.apk
+            Download `MedPrep-IA.apk` below and open it on your Android device to install.
+          files: MedPrep-IA.apk
