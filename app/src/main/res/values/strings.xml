@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">MedPrep IA</string>
+    <string name="subtitle_internal_assessment">1st Internal Assessment</string>
+    <string name="nav_plan">Plan</string>
+    <string name="nav_subjects">Questions</string>
+    <string name="nav_high_yield">High-Yield</string>
+    <string name="nav_flashcards">Cards</string>
+    <string name="nav_revision">Saved</string>
+    <string name="nav_extra">Extra Q</string>
+    <string name="btn_make_my_plan">Make My Plan</string>
+    <string name="btn_missed_today">I Missed Today</string>
+    <string name="btn_save_revision">Save to Revision Book</string>
+    <string name="btn_saved_revision">Saved in Revision Book</string>
+    <string name="btn_print_pdf">Print / PDF</string>
+    <string name="btn_export_all_pdf">Print / Save Revision Book PDF</string>
+    <string name="firebase_notice_banner">Sample preview note: Live Gemini AI answers require enabling Firebase AI Logic in AI Studio. You can still study, bookmark, and export these formatted notes.</string>
+</resources>

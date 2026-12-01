@@ -1,0 +1,6 @@
+{
+  "name": "MedPrep IA",
+  "description": "Personal 1st Internal Assessment study planner, Times Medico exam answer notes, flowcharts, and revision book.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
